@@ -1,68 +1,68 @@
-# Prerequisites
-*.d
+const int BUTTON_PIN = 4;
+const int BUZZER_PIN = 5;
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+const unsigned long TAP_WINDOW = 5000;
 
-# Precompiled Headers
-*.gch
-*.pch
+int tapCount = 0;
+int buttonState = HIGH;
+int lastReading = HIGH;
 
-# Linker files
-*.ilk
+unsigned long firstTapTime = 0;
+unsigned long debounceTime = 0;
 
-# Debugger Files
-*.pdb
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
 
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
+  Serial.begin(9600);
+  Serial.println("SOS System Ready");
+}
 
-# Fortran module files
-*.mod
-*.smod
+void loop() {
+  int reading = digitalRead(BUTTON_PIN);
 
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
+  if (reading != lastReading) {
+    debounceTime = millis();
+  }
 
-# Executables
-*.exe
-*.out
-*.app
+  if (millis() - debounceTime > 50) {
 
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
+    if (reading != buttonState) {
+      buttonState = reading;
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
+      if (buttonState == LOW) {
 
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
+        if (tapCount == 0) {
+          firstTapTime = millis();
+        }
 
-# vcpkg
-vcpkg_installed/
+        if (millis() - firstTapTime > TAP_WINDOW) {
+          tapCount = 0;
+          firstTapTime = millis();
+        }
 
-# debug information files
-*.dwo
+        tapCount++;
 
-# test output & cache
-Testing/
-.cache/
+        Serial.print("Tap detected: ");
+        Serial.println(tapCount);
+
+        if (tapCount == 3) {
+          Serial.println("SOS ALERT!");
+
+          tone(BUZZER_PIN, 1000);
+          delay(1000);
+          noTone(BUZZER_PIN);
+
+          tapCount = 0;
+        }
+      }
+    }
+  }
+
+  if (tapCount > 0 &&
+      millis() - firstTapTime > TAP_WINDOW) {
+    tapCount = 0;
+  }
+
+  lastReading = reading;
+}
